@@ -49,7 +49,7 @@ run: uv sync --locked --no-install-project
           uvx ruff format --check .
 
       - name: Type Check (Pyright)
-        run: uvx pyright
+run: uv run --with pyright pyright
 
       - name: Test Suite (not yet implemented)
         run: echo "No test suite is currently defined for kg-downloader; skipping tests."
