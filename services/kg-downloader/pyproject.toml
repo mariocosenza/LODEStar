@@ -1,0 +1,14 @@
+[project]
+name = "kg-downloader"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "inquirerpy>=0.3.4",
+    "polars>=2.2.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pyturso>=0.8.4",
+    "rnet>=2.4.2",
+]
