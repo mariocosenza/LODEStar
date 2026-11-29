@@ -41,7 +41,7 @@ jobs:
         run: uv python install
 
       - name: Install dependencies
-        run: uv sync --locked
+run: uv sync --locked --no-install-project
 
       - name: Lint & Format Check (Ruff)
         run: |
