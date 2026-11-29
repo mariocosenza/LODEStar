@@ -26,11 +26,6 @@ jobs:
       - name: Install Rust toolchain (required to compile pyturso)
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo & compiled pyturso build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: services/kg-downloader
-
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
         with:
