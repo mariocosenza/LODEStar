@@ -34,10 +34,6 @@ class BaseRDFHarvester(ABC):
         """Fetches source entries and returns a Polars DataFrame adhering to BaseRDFHarvester.SCHEMA."""
         pass
 
-    def _finalize_df(self, raw_rows: list[dict]) -> pl.DataFrame:
-        """Builds a schema-enforced Polars DataFrame and computes `access_type` and `size_mb` expressions."""
-        pass
-
     def download_row(
         self,
         row: dict,
