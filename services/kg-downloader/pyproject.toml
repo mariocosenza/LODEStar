@@ -5,10 +5,15 @@ description = "kg-downloader"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "google-cloud-bigquery>=3.47.1",
+    "google-cloud-bigquery-storage>=2.44.0",
     "inquirerpy>=0.3.4",
     "polars>=2.2.0",
+    "protobuf>=7.36.2",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
+    "pyrefly>=0.60.0",
     "pyturso>=0.8.4",
     "rnet>=2.4.2",
 ]
