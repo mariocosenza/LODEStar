@@ -1,12 +1,6 @@
-import polars as pl
 from typing import Any
-from config import settings
-from harvesters.base import BaseRDFHarvester
-from harvesters.github_rdf import GitHubHarvester
-from harvesters.lodcloud_rdf import LodCloudHarvester
-from harvesters.zenodo_rdf import ZenodoHarvester
-from storage import KGStorageRepository
 
+import polars as pl
 
 from cli.ui import (
     MainMenuAction,
@@ -16,12 +10,20 @@ from cli.ui import (
     confirm_overwrite_existing,
     display_downloaded_kgs,
     display_local_kg_list,
+    local_importer,
     report_download_progress,
+    search_local_kgs,
     show_main_menu,
     show_settings_menu,
     show_source_selection_menu,
-    local_importer
 )
+from config import settings
+from harvesters.base import BaseRDFHarvester
+from harvesters.dbpedia_rdf import DBpediaHarvester
+from harvesters.github_rdf import GitHubHarvester
+from harvesters.lodcloud_rdf import LodCloudHarvester
+from harvesters.zenodo_rdf import ZenodoHarvester
+from storage import KGStorageRepository
 
 
 def _build_harvesters() -> dict[str, BaseRDFHarvester]:
@@ -30,6 +32,7 @@ def _build_harvesters() -> dict[str, BaseRDFHarvester]:
         "LOD Cloud": LodCloudHarvester(),
         "Zenodo": ZenodoHarvester(),
         "GitHub": GitHubHarvester(),
+        "DBpedia": DBpediaHarvester(),
     }
 
 
@@ -44,6 +47,11 @@ def _enrich_with_storage_status(df: pl.DataFrame) -> pl.DataFrame:
 def handle_list_downloaded() -> None:
     """Fetches locally stored KGs and displays them in the terminal."""
     display_local_kg_list()
+
+
+def handle_search_local() -> None:
+    """Runs interactive fuzzy search over locally stored KGs."""
+    search_local_kgs()
 
 
 def fetch_all_kgs(harvesters: dict[str, BaseRDFHarvester]) -> pl.DataFrame:
@@ -79,18 +87,28 @@ def _fetch_catalog_for_action(
         df = harvesters["LOD Cloud"].fetch_df()
     elif action == SourceSelectionMenuAction.GITHUB:
         df = harvesters["GitHub"].fetch_df()
+    elif action == SourceSelectionMenuAction.DBPEDIA:
+        df = harvesters["DBpedia"].fetch_df()
     else:
         return pl.DataFrame(schema=BaseRDFHarvester.SCHEMA)
 
     return _enrich_with_storage_status(df)
 
 
-def _filter_selected_items(selected_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Warns before overwriting existing downloads and prompts single-file selection on multi-file datasets."""
+def _filter_selected_items(
+    selected_items: list[dict[str, Any]],
+) -> list[dict[str, Any]] | None:
+    """
+    Warns before overwriting existing downloads and prompts single-file selection
+    on multi-file datasets. Returns None if the user selects Back.
+    """
     existing_items = [item for item in selected_items if bool(item.get("is_downloaded"))]
     new_items = [item for item in selected_items if not bool(item.get("is_downloaded"))]
 
     confirmed_existing = confirm_overwrite_existing(existing_items)
+    if confirmed_existing is None:
+        return None
+
     combined_items = new_items + confirmed_existing
     if not combined_items:
         return []
@@ -107,6 +125,9 @@ def _filter_selected_items(selected_items: list[dict[str, Any]]) -> list[dict[st
     ]
 
     filtered_multi = confirm_multi_file_bundle(multi_file_items)
+    if filtered_multi is None:
+        return None
+
     return single_file_items + filtered_multi
 
 
@@ -124,7 +145,12 @@ def _execute_downloads(
             print(f"No harvester registered for source '{source_name}', skipping.")
             continue
 
-        def on_progress(filename: str, bytes_done: int, total_bytes: int, file_num: int = idx) -> None:
+        def on_progress(
+            filename: str,
+            bytes_done: int,
+            total_bytes: int,
+            file_num: int = idx,
+        ) -> None:
             report_download_progress(
                 filename=filename,
                 current_file_idx=file_num,
@@ -145,28 +171,34 @@ def _execute_downloads(
 def handle_search_and_download() -> None:
     """Orchestrates source selection, fetching, interactive selection, confirmations, and download."""
     harvesters = _build_harvesters()
-    action = show_source_selection_menu()
-    catalog_df = _fetch_catalog_for_action(action, harvesters)
 
-    if catalog_df.is_empty():
-        print("No datasets found for the selected source.")
-        return
+    while True:
+        action = show_source_selection_menu()
+        if action == SourceSelectionMenuAction.BACK:
+            return
 
-    selected_df = display_downloaded_kgs(catalog_df)
-    if selected_df.is_empty():
-        print("No datasets selected.")
-        return
+        catalog_df = _fetch_catalog_for_action(action, harvesters)
+        if catalog_df.is_empty():
+            print("No datasets found for the selected source.")
+            continue
 
-    final_items = _filter_selected_items(selected_df.to_dicts())
-    if not final_items:
-        print("Download cancelled.")
-        return
+        while True:
+            selected_df = display_downloaded_kgs(catalog_df)
+            if selected_df.is_empty():
+                break
 
-    if not confirm_final_download(final_items):
-        print("Download cancelled.")
-        return
+            final_items = _filter_selected_items(selected_df.to_dicts())
+            if final_items is None:
+                continue
+            if not final_items:
+                print("No datasets remaining for download.")
+                continue
 
-    _execute_downloads(final_items, harvesters)
+            if not confirm_final_download(final_items):
+                continue
+
+            _execute_downloads(final_items, harvesters)
+            return
 
 
 def handle_settings() -> None:
@@ -181,12 +213,16 @@ def main() -> None:
         action = show_main_menu()
         if action == MainMenuAction.LIST:
             handle_list_downloaded()
+        elif action == MainMenuAction.SEARCH_LOCAL:
+            handle_search_local()
         elif action == MainMenuAction.SEARCH:
             handle_search_and_download()
         elif action == MainMenuAction.SETTINGS:
             handle_settings()
         elif action == MainMenuAction.IMPORTER:
             local_importer()
+        elif action == MainMenuAction.BACK:
+            break
 
 
 if __name__ == "__main__":
