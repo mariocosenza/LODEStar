@@ -1,0 +1,18 @@
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+SELECT
+  (COUNT(*) AS ?actualTriples)
+  (COUNT(DISTINCT ?entity) AS ?actualEntities)
+WHERE {
+  {
+    ?s ?p ?o .
+    OPTIONAL { ?s rdf:type ?t . FILTER(isIRI(?s)) BIND(?s AS ?entity) }
+  }
+  UNION
+  {
+    GRAPH ?g {
+      ?s ?p ?o .
+      OPTIONAL { ?s rdf:type ?t . FILTER(isIRI(?s)) BIND(?s AS ?entity) }
+    }
+  }
+}
