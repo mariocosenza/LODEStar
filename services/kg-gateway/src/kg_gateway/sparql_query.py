@@ -28,6 +28,23 @@ def extract_iri_uniqueness_inputs(store: Store) -> dict[str, list[list[str]]]:
         ],
     }
 
+def extract_deprecation_inputs(store: Store) -> dict[str, list]:
+    base = "consistency/deprecation"
+    return {
+        "used_classes": [
+            [r["subject"].value, r["class"].value]
+            for r in store.query(load_query(f"{base}/used_classes.rq"))
+        ],
+        "predicate_counts": [
+            [r["predicate"].value, int(r["tripleCount"].value)]
+            for r in store.query(load_query(f"{base}/predicate_counts.rq"))
+        ],
+        "deprecated_terms": [
+            [r["term"].value, r["kind"].value]
+            for r in store.query(load_query(f"{base}/deprecated_terms.rq"))
+        ],
+    }
+
 def is_parsable(path: Path):
     try:
         store.bulk_load(
