@@ -1,11 +1,10 @@
 import asyncio
 import math
 import re
-from typing import Any
 
 import polars as pl
+from typing import Any
 from rnet import Client, HeaderMap
-
 from config import settings
 from harvesters.base import BaseRDFHarvester
 
@@ -16,13 +15,13 @@ class ZenodoHarvester(BaseRDFHarvester):
     ANON_MAX_PAGE_SIZE = 25
     MAX_INDEX_RESULTS = 10_000
     REQUEST_DELAY_SECONDS = 0.5
-    BYTES_PER_MB = 1024 * settings.graph_size_limit
+    BYTES_PER_MB = 1_048_576
     HTML_TAG_PATTERN = re.compile(r"<[^>]+>")
 
     def __init__(self, source_name: str = "zenodo") -> None:
         super().__init__(source_name)
 
-    def fetch_df(self) -> pl.DataFrame:
+    def fetch_df(self, force_refresh: bool = False) -> pl.DataFrame:
         """Orchestrates downloading and processing the Zenodo catalog."""
         catalog = asyncio.run(self._download_catalog())
         return self._process_catalog(catalog)
@@ -30,7 +29,7 @@ class ZenodoHarvester(BaseRDFHarvester):
     async def _download_catalog(self) -> list[tuple[str, list[dict[str, Any]]]]:
         """Downloads raw Zenodo records for all configured file types."""
         headers, max_page_size = self._build_auth_config()
-        target_limit = min(settings.page_size, self.MAX_INDEX_RESULTS)
+        target_limit = min(settings.zenodo_limit, self.MAX_INDEX_RESULTS)
 
         if target_limit <= 0:
             return []

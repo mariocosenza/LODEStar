@@ -1,1 +1,4 @@
 .env
+downloads/*
+lodestar_metadata.db
+lodestar_metadata.db-wal

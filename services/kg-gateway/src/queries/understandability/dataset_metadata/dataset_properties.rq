@@ -1,0 +1,29 @@
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX void:   <http://rdfs.org/ns/void#>
+PREFIX dcat:   <http://www.w3.org/ns/dcat#>
+PREFIX owl:    <http://www.w3.org/2002/07/owl#>
+PREFIX schema: <https://schema.org/>
+
+SELECT DISTINCT ?subject ?predicate ?isIRI ?hasValue WHERE {
+  {
+    VALUES ?datasetType {
+      void:Dataset void:Linkset dcat:Dataset dcat:Catalog dcat:Distribution schema:Dataset owl:Ontology
+    }
+    { ?subject rdf:type ?datasetType . }
+    UNION
+    { GRAPH ?g { ?subject rdf:type ?datasetType . } }
+
+    { ?subject ?predicate ?object . }
+    UNION
+    { GRAPH ?g2 { ?subject ?predicate ?object . } }
+  }
+  UNION
+  {
+    # Fallback: metadata asserted directly on a Named Graph IRI
+    GRAPH ?subject { ?s ?p ?o . }
+    GRAPH ?g3 { ?subject ?predicate ?object . }
+  }
+  FILTER(isIRI(?subject) && isIRI(?predicate))
+  BIND(isIRI(?object) AS ?isIRI)
+  BIND((isIRI(?object) || isBlank(?object) || STRLEN(STR(?object)) > 0) AS ?hasValue)
+}

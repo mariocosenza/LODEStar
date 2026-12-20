@@ -1,10 +1,9 @@
 import asyncio
-
 import polars as pl
-from rnet import Client, Impersonate
-
-from harvesters.base import BaseRDFHarvester
 from config import settings
+from rnet import Client, Impersonate
+from harvesters.base import BaseRDFHarvester
+
 
 class LodCloudHarvester(BaseRDFHarvester):
     RAW_SCHEMA = pl.Schema({
@@ -60,7 +59,6 @@ class LodCloudHarvester(BaseRDFHarvester):
                 pl.col("description").struct.field("en").alias("description"),
                 pl.lit(None).alias("filename"),
 
-                # Combine full_download and other_download into your List[Struct] format
                 pl.concat_list([
                     pl.col("full_download").list.eval(
                         pl.struct(
@@ -82,16 +80,13 @@ class LodCloudHarvester(BaseRDFHarvester):
                     ),
                 ]).alias("downloads"),
 
-                # Extract the first SPARQL endpoint URL if available
                 pl.col("sparql").list.first().struct.field("access_url").alias("sparql_url"),
 
-                # Infer access_type based on whether a SPARQL endpoint exists
                 pl.when(pl.col("sparql").list.len() > 0)
                 .then(pl.lit("sparql"))
                 .otherwise(pl.lit("download"))
                 .alias("access_type"),
 
-                # Grab media_type from the first full_download item if present
                 pl.col("full_download").list.first().struct.field("media_type").alias("rdf_format"),
 
                 pl.lit(None).alias("size_bytes"),
@@ -103,7 +98,7 @@ class LodCloudHarvester(BaseRDFHarvester):
         )
         return df
 
-    def fetch_df(self) -> pl.DataFrame:
+    def fetch_df(self, force_refresh: bool = False) -> pl.DataFrame:
         """Orchestrates downloading and processing the LOD Cloud catalog into a Polars DataFrame."""
         catalog = asyncio.run(self._download_catalog())
         return self._process_catalog(catalog)

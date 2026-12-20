@@ -1,0 +1,28 @@
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX void:   <http://rdfs.org/ns/void#>
+PREFIX dcat:   <http://www.w3.org/ns/dcat#>
+PREFIX owl:    <http://www.w3.org/2002/07/owl#>
+PREFIX schema: <https://schema.org/>
+
+SELECT DISTINCT ?dataset ?datasetType ?graph WHERE {
+  VALUES ?datasetType {
+    void:Dataset
+    void:Linkset
+    dcat:Dataset
+    dcat:Catalog
+    dcat:Distribution
+    schema:Dataset
+    owl:Ontology
+  }
+  {
+    ?dataset rdf:type ?datasetType .
+    BIND("default" AS ?graph)
+  }
+  UNION
+  {
+    GRAPH ?graph {
+      ?dataset rdf:type ?datasetType .
+    }
+  }
+  FILTER(isIRI(?dataset))
+}

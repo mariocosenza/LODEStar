@@ -1,0 +1,21 @@
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT DISTINCT ?term ?kind WHERE {
+  {
+    ?term rdf:type owl:DeprecatedClass .
+    BIND("class" AS ?kind)
+  }
+  UNION
+  {
+    ?term rdf:type owl:DeprecatedProperty .
+    BIND("property" AS ?kind)
+  }
+  UNION
+  {
+    ?term owl:deprecated ?flag .
+    FILTER(LCASE(STR(?flag)) = "true" || STR(?flag) = "1")
+    BIND("resource" AS ?kind)
+  }
+  FILTER(isIRI(?term))
+}
