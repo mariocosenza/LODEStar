@@ -1,5 +1,32 @@
-from pyoxigraph import parse, RdfFormat
+from pyoxigraph import parse, RdfFormat, Store
+from functools import lru_cache
+from pathlib import Path
 
+
+QUERIES_DIR = Path(__file__).parent / "queries"
+
+
+@lru_cache(maxsize=None)
+def load_query(relative_path: str) -> str:
+    return (QUERIES_DIR / relative_path).read_text(encoding="utf-8")
+
+
+def extract_iri_uniqueness_inputs(store: Store) -> dict[str, list[list[str]]]:
+    base = "compliance/iri_uniqueness"
+    return {
+        "entities": [
+            [r["entity"].value, r["type"].value]
+            for r in store.query(load_query(f"{base}/entities.rq"))
+        ],
+        "equivalences": [
+            [r["e1"].value, r["e2"].value]
+            for r in store.query(load_query(f"{base}/equivalences.rq"))
+        ],
+        "labels": [
+            [r["entity"].value, r["label"].value]
+            for r in store.query(load_query(f"{base}/labels.rq"))
+        ],
+    }
 
 def is_parsable(path: Path):
     try:
