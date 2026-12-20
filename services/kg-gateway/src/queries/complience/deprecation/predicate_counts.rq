@@ -1,0 +1,5 @@
+SELECT ?predicate (COUNT(*) AS ?tripleCount) WHERE {
+  ?s ?predicate ?o .
+  FILTER(isIRI(?predicate))
+}
+GROUP BY ?predicate

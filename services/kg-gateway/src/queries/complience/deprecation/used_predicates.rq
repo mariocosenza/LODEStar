@@ -1,0 +1,4 @@
+SELECT DISTINCT ?subject ?predicate WHERE {
+  ?subject ?predicate ?object .
+  FILTER(isIRI(?predicate))
+}
