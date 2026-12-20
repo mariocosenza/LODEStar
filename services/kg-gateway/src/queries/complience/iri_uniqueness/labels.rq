@@ -1,0 +1,12 @@
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
+PREFIX schema: <https://schema.org/>
+
+SELECT DISTINCT ?entity (LCASE(STR(?raw)) AS ?label) WHERE {
+  { ?entity rdfs:label ?raw . }
+  UNION
+  { ?entity skos:prefLabel ?raw . }
+  UNION
+  { ?entity schema:name ?raw . }
+  FILTER(isIRI(?entity) && isLiteral(?raw) && STRLEN(STR(?raw)) > 0)
+}

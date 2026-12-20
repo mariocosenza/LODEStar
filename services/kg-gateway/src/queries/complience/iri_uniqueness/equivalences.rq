@@ -1,0 +1,9 @@
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+SELECT DISTINCT ?e1 ?e2 WHERE {
+  { ?e1 owl:sameAs ?e2 . }
+  UNION
+  { ?e1 skos:exactMatch ?e2 . }
+  FILTER(isIRI(?e1) && isIRI(?e2) && ?e1 != ?e2)
+}
