@@ -1,7 +1,6 @@
-from pyoxigraph import parse, RdfFormat, Store
 from functools import lru_cache
 from pathlib import Path
-
+from pyoxigraph import parse, RdfFormat, Store
 
 QUERIES_DIR = Path(__file__).parent / "queries"
 
@@ -28,6 +27,7 @@ def extract_iri_uniqueness_inputs(store: Store) -> dict[str, list[list[str]]]:
         ],
     }
 
+
 def extract_deprecation_inputs(store: Store) -> dict[str, list]:
     base = "consistency/deprecation"
     return {
@@ -44,6 +44,7 @@ def extract_deprecation_inputs(store: Store) -> dict[str, list]:
             for r in store.query(load_query(f"{base}/deprecated_terms.rq"))
         ],
     }
+
 
 def extract_dataset_metadata_inputs(store: Store) -> dict:
     base = "understandability/dataset_metadata"
@@ -69,6 +70,7 @@ def extract_dataset_metadata_inputs(store: Store) -> dict:
         },
     }
 
+
 def is_parsable(path: Path):
     try:
         store.bulk_load(
@@ -82,4 +84,3 @@ def is_parsable(path: Path):
         return True
     except ValueError:
         return False
-

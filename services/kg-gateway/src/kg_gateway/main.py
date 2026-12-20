@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from pyoxigraph import RdfFormat, Store
+
 from kg_gateway.sparql_query import extract_iri_uniqueness_inputs
 
 app = FastAPI()
