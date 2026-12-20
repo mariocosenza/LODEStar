@@ -45,6 +45,30 @@ def extract_deprecation_inputs(store: Store) -> dict[str, list]:
         ],
     }
 
+def extract_dataset_metadata_inputs(store: Store) -> dict:
+    base = "understandability/dataset_metadata"
+    stats_row = next(iter(store.query(load_query(f"{base}/graph_statistics.rq"))), None)
+
+    return {
+        "dataset_nodes": [
+            [r["dataset"].value, r["datasetType"].value, r["graph"].value]
+            for r in store.query(load_query(f"{base}/dataset_nodes.rq"))
+        ],
+        "dataset_properties": [
+            [
+                r["subject"].value,
+                r["predicate"].value,
+                r["isIRI"].value == "true",
+                r["hasValue"].value == "true",
+            ]
+            for r in store.query(load_query(f"{base}/dataset_properties.rq"))
+        ],
+        "actual_stats": {
+            "triples": int(stats_row["actualTriples"].value) if stats_row else 0,
+            "entities": int(stats_row["actualEntities"].value) if stats_row else 0,
+        },
+    }
+
 def is_parsable(path: Path):
     try:
         store.bulk_load(
